@@ -64,6 +64,6 @@
     "test-exclude": {
       "minimatch": "11.0.10"
     },
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "8.0.0"
   }
 }

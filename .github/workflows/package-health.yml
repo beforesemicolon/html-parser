@@ -9,6 +9,7 @@ on:
       - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'eslint.config.cjs'
       - 'tsconfig*.json'
       - '.github/workflows/package-health.yml'
 permissions:

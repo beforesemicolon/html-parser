@@ -15,7 +15,7 @@
     "test:coverage": "jest --coverage",
     "build:browser": "node build.js browser",
     "build:modules": "node build.js modules",
-    "build": "rm -rf dist && npm-run-all lint test && tsc --emitDeclarationOnly && npm-run-all build:modules build:browser",
+    "build": "rm -rf dist && npm run lint && npm test && tsc --emitDeclarationOnly && npm run build:modules && npm run build:browser",
     "lint": "eslint ./src && prettier --check ./src",
     "format": "eslint ./src --fix && prettier --write ./src"
   },
@@ -50,7 +50,6 @@
     "jest-environment-jsdom": "^30.5.2",
     "jest-util": "^30.5.1",
     "jsdom": "^31.0.0",
-    "npm-run-all2": "^9.0.3",
     "prettier": "3.10.3",
     "ts-jest": "^29.1.0",
     "ts-node": "^10.9.2",
@@ -65,6 +64,6 @@
     "test-exclude": {
       "minimatch": "11.0.19"
     },
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "8.0.0"
   }
 }

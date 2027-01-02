@@ -93,6 +93,17 @@ const isLegacyPlaceholderQuote = (
     )
 }
 
+// Once an unquoted value starts, slashes and embedded quotes are data.
+const unquotedValueEnd = (markup: string, start: number, end: number) => {
+    let i = start
+    while (i < end) {
+        const code = markup.charCodeAt(i)
+        if (isWhitespace(code) || code === 62) break
+        i++
+    }
+    return i
+}
+
 const findTagEnd = (markup: string, start: number) => {
     let quote = 0
 
@@ -101,6 +112,12 @@ const findTagEnd = (markup: string, start: number) => {
 
         if (quote) {
             if (code === quote) quote = 0
+        } else if (code === 61) {
+            while (isWhitespace(markup.charCodeAt(i + 1))) i++
+            const first = markup.charCodeAt(i + 1)
+            if (first !== 34 && first !== 39) {
+                i = unquotedValueEnd(markup, i + 1, markup.length) - 1
+            }
         } else if (
             (code === 34 || code === 39) &&
             !isLegacyPlaceholderQuote(markup, start, i)
@@ -193,7 +210,12 @@ const setAttributes = (
 
     while (i < end) {
         while (i < end && isWhitespace(markup.charCodeAt(i))) i++
-        if (i >= end || markup.charCodeAt(i) === 47) break
+        if (i >= end) break
+        if (markup.charCodeAt(i) === 47) {
+            i++
+            while (i < end && isWhitespace(markup.charCodeAt(i))) i++
+            return i === end
+        }
 
         const nameStart = i
         while (i < end) {
@@ -235,19 +257,14 @@ const setAttributes = (
                 if (i < end) i++
             } else {
                 const valueStart = i
-                while (i < end) {
-                    const code = markup.charCodeAt(i)
-                    if (isWhitespace(code) || (code === 47 && i + 1 === end)) {
-                        break
-                    }
-                    i++
-                }
+                i = unquotedValueEnd(markup, i, end)
                 value = markup.slice(valueStart, i)
             }
         }
 
         node.setAttribute(name, value)
     }
+    return false
 }
 
 type ParseReturn<T> = T extends DocumentLike
@@ -366,20 +383,11 @@ export const parse = <D extends Partial<DocumentLike | Document>>(
             continue
         }
 
-        let slashIndex = tagEnd - 1
-        while (
-            slashIndex > nameEnd &&
-            isWhitespace(markup.charCodeAt(slashIndex))
-        ) {
-            slashIndex--
-        }
-        const explicitlyClosed = markup.charCodeAt(slashIndex) === 47
-        const attributeEnd = explicitlyClosed ? slashIndex : tagEnd
         const node = doc.createElementNS(
             getNamespace(tagName, parent),
             sourceTagName
         )
-        setAttributes(node, markup, nameEnd, attributeEnd)
+        const explicitlyClosed = setAttributes(node, markup, nameEnd, tagEnd)
         parent.appendChild(node)
 
         i = tagEnd + 1

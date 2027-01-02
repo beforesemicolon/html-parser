@@ -854,6 +854,28 @@ describe('parse', () => {
 			expect(root2.children[0].attributes.getNamedItem('title')?.value).toBe('1 > 0');
 		});
 
+		it.each(['/', '/guide/', 'https://example.org/a//', "Sam's", 'x="y'])('preserves %s in an unquoted value', value => {
+			const markup = `<a href = ${value}>Read</a><p>next</p>`;
+
+			for (const root of [parse(markup), parse(markup, document)]) {
+				expect(root.childNodes).toHaveLength(2);
+				expect(root.children[0].attributes.getNamedItem('href')?.value).toBe(value);
+				expect(stringifyNode(root.children[0].childNodes[0])).toBe('Read');
+				expect(stringifyNode(root.children[1])).toBe('<p>next</p>');
+			}
+		});
+
+		it('distinguishes a slash in a value from a separate self-closing marker', () => {
+			const markup = `<x-link href=/guide/ /><x-link href = "a > b"/><img src=/images/>`;
+
+			for (const root of [parse(markup), parse(markup, document)]) {
+				expect(root.children).toHaveLength(3);
+				expect(root.children[0].attributes.getNamedItem('href')?.value).toBe('/guide/');
+				expect(root.children[1].attributes.getNamedItem('href')?.value).toBe('a > b');
+				expect(root.children[2].attributes.getNamedItem('src')?.value).toBe('/images/');
+			}
+		});
+
 		it('normalizes legacy attribute placeholders without changing other names', () => {
 			const root = parse('<button $val0 $name></button>');
 			const root2 = parse('<button $val0></button>', document);
